@@ -1,21 +1,17 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const { nanoid } = require('nanoid');
-
 const app = express();
 app.use(express.json());
 
-// DB
 mongoose.connect('mongodb://localhost:27017/urlShortener');
 
-// Schema
 const Url = mongoose.model('Url', {
     shortId: { type: String, unique: true },
     longUrl: String,
     accessCount: { type: Number, default: 0 }
 });
 
-// 1. Create short URL
 app.post('/shortUrl', async (req, res) => {
     try {
         const { longUrl } = req.body;
@@ -36,14 +32,12 @@ app.post('/shortUrl', async (req, res) => {
     }
 });
 
-// 2. Redirect + count
 app.get('/r/:shortId', async (req, res) => {
     try {
         const data = await Url.findOneAndUpdate(
             { shortId: req.params.shortId },
             { $inc: { accessCount: 1 } }
         );
-
         if (!data) return res.status(404).send('Not found');
         res.redirect(data.longUrl);
 
@@ -52,7 +46,6 @@ app.get('/r/:shortId', async (req, res) => {
     }
 });
 
-// 3. Update
 app.patch('/:shortId', async (req, res) => {
     try {
         const { longUrl, accessCount } = req.body;
@@ -74,5 +67,4 @@ app.patch('/:shortId', async (req, res) => {
         res.status(500).send('Error');
     }
 });
-
 app.listen(3000);
